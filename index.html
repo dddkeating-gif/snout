@@ -111,8 +111,14 @@ input[type=checkbox]:checked::after{transform:translateX(20px)}
   <p class="tip">Tip: use your browser's "Add to Home Screen" to keep Snout one tap away, full screen.</p>
 </div>
 <script>
-// For claude.ai only. There a page has to ask before it may read the phone's motion sensors, and a yes reloads the page.
-// On any other website window.claude is missing: this ends at once and src/app.js talks to the sensors by itself.
+// Runs before src/app.js and tells it two things about phones that it does not know.
+// 1. iPhones report the pull of gravity the other way round. app.js finds that out by itself, but only after a quarter of a second in which he shoots up and falls over.
+try {
+  const iphone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // newer iPads call themselves a Mac
+  if (iphone && !localStorage.getItem('snout.calib')) localStorage.setItem('snout.calib', '{"flip":-1,"angleSign":1}');
+} catch (e) { /* storage blocked: then app.js finds it out */ }
+// 2. On claude.ai a page has to ask before it may read the motion sensors, and a yes reloads the page.
+// On any other website window.claude is missing: this ends at once and app.js talks to the sensors by itself.
 (() => {
   const host = window.claude; if (!host || !host.use) return;
   const wake = document.getElementById('wake'), note = document.querySelector('#start small'), KEY = 'snout.woken';
